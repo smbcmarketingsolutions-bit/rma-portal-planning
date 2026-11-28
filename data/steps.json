@@ -1,0 +1,363 @@
+{
+  "title": "RMA Portal Planning",
+  "subtitle": "Box-by-box acceptance criteria and mockups for the custom RMA app, with an assistant that answers from the 26 Nov 2026 meeting.",
+  "meeting": {
+    "date": "2026-11-26",
+    "length": "3 h 55 m",
+    "people": ["Ian Lee", "Laurisse Alaine Garcia (Elaine)", "Ramon Panerio", "Salie Halili (Sally)", "Perne Bolneo (GMP)", "Sara Chang (accounting)", "Amy Dee (labels)", "Ami Noda (claims)"]
+  },
+  "steps": [
+    {
+      "id": "create",
+      "group": "App",
+      "title": "Create RMA",
+      "summary": "The CSR or the customer opens a case. The app writes the case first and mirrors a shell to Odoo afterwards, so a slow Odoo never holds up the request.",
+      "mock": "frame-intake.png",
+      "built_by": "app",
+      "writes_to": ["Odoo shell (async, within 5 minutes)"],
+      "reads_from": ["Shopify order", "Shopify tracking", "Odoo RMA history"],
+      "criteria": [
+        "A case saves even when Odoo is down, and the Odoo shell appears within five minutes of it coming back.",
+        "The order lookup returns the order lines, prices and tracking from Shopify for a valid order number.",
+        "Saving a second RMA against the same order line warns the CSR and allows it.",
+        "The screen shows the SLA clock, live stock and the customer's return history before anything is saved.",
+        "A sensitivity reason alone reveals the sensitivity checklist; no other reason does."
+      ],
+      "open": [],
+      "transcript": [
+        "Laurisse Alaine Garcia at 00:41 - CSR enters the subject, then selects the affected sales order, or the customer enters it through the website portal.",
+        "Ramon Panerio at 01:42 - if the CSR is requesting, it is always entered directly in Odoo.",
+        "Laurisse Alaine Garcia at 01:55 - entering the sales order or delivery order auto-fills the rest from customer and order details.",
+        "Laurisse Alaine Garcia at 02:59 - the sensitivity questions are in phase two and still in staging, because one reason per RMA cannot say which of several products caused the problem."
+      ]
+    },
+    {
+      "id": "triage",
+      "group": "App",
+      "title": "Triage gates",
+      "summary": "Five rules run on every save. Each reads one source and records one audit line, so a dispute can be answered from the case history.",
+      "mock": "frame-triage.png",
+      "built_by": "app",
+      "writes_to": ["case audit log"],
+      "reads_from": ["Shopify fulfilment + tracking", "product prices", "RMA history"],
+      "criteria": [
+        "The lost-package clock passes at 9 of 10 domestic business days and moves the case to lost on the 11th.",
+        "A case whose tracking reads 'in customs' stops the clock and files no claim.",
+        "One item under $50 with store credit is offered as keep-it, never as a return.",
+        "14 days after the RMA was issued moves the case to inactive returns, not to closed.",
+        "A repeat returner is flagged to the CSR and never blocked automatically.",
+        "The $50 figure and the 10 and 20 day counts are configuration, and every change is logged with who changed it and when."
+      ],
+      "open": [
+        "The $50 keep-it threshold came from Shay and is not written into the policy; Ramon calls it a loophole."
+      ],
+      "transcript": [
+        "Ramon Panerio at 23:34 - stick to the policy: 10 business days domestic, 20 business days international.",
+        "Ramon Panerio at 26:48 - if it is confirmed in customs we will not consider it lost and will not file.",
+        "Salie Halili at 01:33:30 - last meeting with Shay, $50 was the figure for asking the customer to keep the item.",
+        "Ramon Panerio at 01:42:26 - customers go over two weeks and we still refund them, because being strict creates complaints."
+      ]
+    },
+    {
+      "id": "resolve",
+      "group": "App",
+      "title": "Resolve and approve",
+      "summary": "The app proposes a resolution from the customer-service rules, and the CSR accepts or changes it. A manager override always settles as a full refund.",
+      "mock": "frame-resolve.png",
+      "built_by": "app",
+      "writes_to": ["Odoo shell reason"],
+      "reads_from": ["product microbiology type", "opened/closed history"],
+      "criteria": [
+        "The proposed resolution names the rule that produced it, in words a CSR can repeat to a customer.",
+        "A CSR who overrides the suggestion must record a reason, and the reason is visible to the manager.",
+        "A manager override always settles as a full refund, never as store credit alone.",
+        "Approving a refund writes the shell update to Odoo within five minutes.",
+        "Approving a replacement sends the case to the GMP light check and does not appear in the refund queue.",
+        "A case cannot leave this step without an approver name and a timestamp."
+      ],
+      "open": [],
+      "transcript": [
+        "Ramon Panerio at 17:13 - it is case to case: opened items are only subject to store credit, damaged opened items can get a monetary refund.",
+        "Ian Lee at 19:14 - code the app to follow the CSR bible, with a manager special approval and a reason for exceptions.",
+        "Ian Lee at 40:56 - the only thing that changes the customer outcome is a replacement request that GMP says will recur."
+      ]
+    },
+    {
+      "id": "qc",
+      "group": "App",
+      "title": "QC receipt",
+      "summary": "Someone in the warehouse acknowledges the package and inspects it. The acknowledgement alone is enough for the CSR to start, but the refund waits for the inspection.",
+      "mock": "frame-warehouse.png",
+      "built_by": "app",
+      "writes_to": ["case inspection record"],
+      "reads_from": ["GMP inspection checklist"],
+      "criteria": [
+        "Acknowledge and inspect are two separate button presses recorded against the same case.",
+        "Ticking 'opened' recalculates the refund to store credit within two seconds.",
+        "A damaged item cannot be saved without two photos.",
+        "The 09:00 reminder lists active cases only and never includes inactive returns.",
+        "A case with no acknowledgement for seven days appears on a separate stuck list for the CSR manager."
+      ],
+      "open": ["Confirm whether Chester is trained alongside Sophia, and who else sits in the warehouse channel."],
+      "transcript": [
+        "Laurisse Alaine Garcia at 01:38:28 - Sophia fills the inspection checklist for dents, cracks, tampering and contamination, then Sharon approves the disposition.",
+        "Ramon Panerio at 01:28:43 - delays of two to four days happen, and CSR only finds out when the customer calls.",
+        "Laurisse Alaine Garcia at 01:29:24 - suggestion: a daily Mattermost list of everything waiting for receipt validation.",
+        "Laurisse Alaine Garcia at 01:56:23 - 74 cases are waiting for customers to send items back."
+      ]
+    },
+    {
+      "id": "refund",
+      "group": "App",
+      "title": "Refund engine",
+      "summary": "The app calculates the figure and shows each rule behind it. It never moves money; Odoo records the refund and Shopify pays it.",
+      "mock": "frame-refund.png",
+      "built_by": "app",
+      "writes_to": ["Odoo refund amount"],
+      "reads_from": ["Shopify order and payments", "app tax table", "loyalty points"],
+      "criteria": [
+        "Every amount on the screen traces to a named rule, and the CSV export carries the same lines.",
+        "Points restore automatically and never appear as cash or store credit.",
+        "A partial refund prorates tax using the app's own tax table, not Shopify's rate.",
+        "The same lines reach Odoo unchanged; a mismatch between app and Odoo is flagged, not silently corrected.",
+        "Accounting can approve a refund that the app calculated without editing the figure."
+      ],
+      "open": [
+        "Who computes tax: the app needs its own table because Shopify's line does not say which product was taxed.",
+        "Ramon still owes the updated spreadsheet with tax added."
+      ],
+      "transcript": [
+        "Ramon Panerio at 49:54 - the refund calculation step exists but often does not match, so he recomputes it, mostly the store credit.",
+        "Ramon Panerio at 52:57 - if the remaining items fall under $99, deduct the flat rate shipping; otherwise deduct what the warehouse paid.",
+        "Sara Chang at 02:04:19 - profit and loss uses the whole order amount instead of the returned item, so the books overstate losses.",
+        "Ian Lee at 01:05:40 - use the microbiology type to decide tax: non-food only."
+      ]
+    },
+    {
+      "id": "reship",
+      "group": "App",
+      "title": "Reship",
+      "summary": "The app checks the order and tells Odoo to create the sale order. It does not price or build the order itself.",
+      "mock": "frame-reship.png",
+      "built_by": "app",
+      "writes_to": ["Reship sale order (via Odoo)"],
+      "reads_from": ["Shopify live stock", "carrier tracking", "order lines"],
+      "criteria": [
+        "Only the same product can be reshipped; a different product is refused with a message pointing to a refund.",
+        "The release button is disabled until the address is confirmed and stock is available at ADC1.",
+        "A case whose original package has an ETA later than today is held by default.",
+        "The app can create, hold and cancel the sale order in Odoo, and each action is logged once.",
+        "A quality, defective or sensitivity reason adds the 'inspect for leaks' request to the warehouse channel."
+      ],
+      "open": ["Stock is only realtime in Shopify; Odoo holds a 07:00 snapshot, so the check must hit Shopify."],
+      "transcript": [
+        "Ramon Panerio at 03:23:30 - there is no replacement with a different item; returns for the wrong item become a refund and a re-order.",
+        "Ramon Panerio at 03:25:28 - replacement exists because a refund under $99 makes the customer pay shipping again.",
+        "Amy Dee at 03:31:13 - her whole job is cross-checking the replacement items and the shipping address.",
+        "Ramon Panerio at 03:35:13 - we ask the customer to confirm the address first, otherwise the replacement goes missing."
+      ]
+    },
+    {
+      "id": "claims",
+      "group": "App",
+      "title": "Claims",
+      "summary": "The app files a claim where a portal allows it and records the outcome. It is a tracking board, not an automation project.",
+      "mock": "frame-claims.png",
+      "built_by": "app",
+      "writes_to": ["Odoo claim result"],
+      "reads_from": ["carrier portals", "claim emails"],
+      "criteria": [
+        "A claim is offered only for damaged, missing or lost packages; no other reason shows the claim action.",
+        "The FedEx Excel is generated from the case, not retyped.",
+        "A claim with no result after 30 days is flagged to the person who filed it.",
+        "Every denial records a reason code so the approval rate can be measured monthly.",
+        "The monthly view shows claims filed and amounts received."
+      ],
+      "open": ["Amy mentioned roughly 1,200 filed and about one in four approved; agree which figure is right before quoting a rate."],
+      "transcript": [
+        "Ramon Panerio at 02:14:30 - claims cover damaged products, missing items and lost packages, and nothing else.",
+        "Ami Noda at 02:19:01 - she fills the USPS claim by hand and the site expires midway, so she starts over.",
+        "Ami Noda at 02:33:04 - FedEx needs an Excel sheet emailed to them.",
+        "Ian Lee at 02:38:08 - it is about 25% approval, so keep filing but find a cheaper way."
+      ]
+    },
+    {
+      "id": "rma-shell",
+      "group": "Odoo",
+      "title": "Odoo shell: crm.claim.ept",
+      "summary": "Odoo gets a record with the reason, the amount and the final state. Nothing about the process lives there.",
+      "mock": "frame-rma-shell.png",
+      "built_by": "Odoo",
+      "writes_to": ["crm.claim.ept"],
+      "reads_from": ["app"],
+      "criteria": [
+        "The shell is created with partner, reason, RMA amount and state, and nothing else is written.",
+        "A failed shell write retries three times and then raises a warning to the app administrator.",
+        "Editing the case in the app does not touch Odoo until a handoff point is reached.",
+        "Closing the case in the app closes it in Odoo within five minutes."
+      ],
+      "open": ["Odoo currently holds about 3,000 open records and 687 created this year; decide whether old ones are archived."],
+      "transcript": [
+        "Ramon Panerio at 10:43 - CSR checks first, then GMP, and then the to-do branches by RMA reason.",
+        "Laurisse Alaine Garcia at 02:44:27 - the refund to-do and the claim to-do run in parallel after resolution.",
+        "Perne Bolneo at 02:51:55 - for the FDA, what matters is the detail summary, product and disposition."
+      ]
+    },
+    {
+      "id": "reship-so",
+      "group": "Odoo",
+      "title": "Odoo handoff: reship sale order",
+      "summary": "One create, one hold, one cancel. The app sends a small document and Odoo does the rest.",
+      "mock": "frame-reship-so.png",
+      "built_by": "Odoo",
+      "writes_to": ["sale order (R-number)"],
+      "reads_from": ["app payload"],
+      "criteria": [
+        "The create call carries the origin RMA, the partner, the product and quantity, and the shipping method.",
+        "The sale order amount is zero, matching today's behaviour.",
+        "A create that fails leaves the case in a visible 'not released' state with the error attached.",
+        "The same case can never create two sale orders, even if the button is pressed twice."
+      ],
+      "open": ["ShipWorks and PIM have no write API in use, so a hold or cancel may need a manual step."],
+      "transcript": [
+        "Ramon Panerio at 03:26:29 - once the resolution is approved the system triggers a sales order instead of a refund invoice.",
+        "Laurisse Alaine Garcia at 03:30:06 - this has to stay in Odoo because it connects to ShipWorks.",
+        "Amy Dee at 03:31:50 - once she clicks done the order flows to ShipWorks and PIM."
+      ]
+    },
+    {
+      "id": "accounting",
+      "group": "Odoo",
+      "title": "Odoo handoff: accounting refund",
+      "summary": "Sara keeps her job in Odoo. The app proposes the figure and Odoo records it.",
+      "mock": "frame-accounting.png",
+      "built_by": "Odoo",
+      "writes_to": ["refund, credit note, bank entry"],
+      "reads_from": ["app refund lines"],
+      "criteria": [
+        "The refund reaches Odoo as three lines: original payment, store credit and gift card.",
+        "Approving in Odoo triggers the Shopify refund and the credit note, and the app shows both within five minutes.",
+        "The app never writes a bank entry or a journal entry itself.",
+        "A refund approved in Odoo but not paid in Shopify is shown to accounting as unpaid after one hour."
+      ],
+      "open": [],
+      "transcript": [
+        "Sara Chang at 02:08:25 - she checks the refund amount in the dashboard, approves it, and the API refunds from Shopify.",
+        "Sara Chang at 02:11:41 - she still wants a double check on the amount, because they cannot make mistakes.",
+        "Sara Chang at 02:43:12 - today she is not checking the QuickBooks line against each refund."
+      ]
+    },
+    {
+      "id": "tracking",
+      "group": "Integration",
+      "title": "Tracking and ETA",
+      "summary": "One poll answers whether the package moved, when it is due and whether it is stuck.",
+      "mock": "frame-tracking.png",
+      "built_by": "app",
+      "writes_to": ["case tracking state"],
+      "reads_from": ["USPS", "UPS", "FedEx"],
+      "criteria": [
+        "A delivered reading asks the customer to confirm and offers to cancel the reship.",
+        "An ETA later than today holds the reship and sends one email, not a daily one.",
+        "No movement inside the SLA marks the case lost.",
+        "An 'in customs' reading pauses the clock for as long as the status holds.",
+        "The poll runs daily, and a manual entry is allowed when no carrier API returns a status."
+      ],
+      "open": ["No carrier tracking API is confirmed; Ami is checking whether USPS exposes one."],
+      "transcript": [
+        "Ami Noda at 03:44:57 - she clicks the tracking out of habit and stops the sale order when there is movement.",
+        "Ami Noda at 03:46:48 - most of the time the tracking does give an ETA.",
+        "Ramon Panerio at 01:43:59 - we are at the mercy of Sophia to tell us a package arrived."
+      ]
+    },
+    {
+      "id": "shopify",
+      "group": "Integration",
+      "title": "Shopify",
+      "summary": "Shopify is where real stock and money are. The app reads it live.",
+      "mock": "frame-shopify.png",
+      "built_by": "external",
+      "writes_to": ["card refund", "gift card", "loyalty points"],
+      "reads_from": ["orders", "ADC1 stock", "payments"],
+      "criteria": [
+        "Stock is read from ADC1 at the moment of release, not from the Odoo snapshot.",
+        "A card refund, a gift card and a points restoration each produce a result the app records.",
+        "The app decides taxability from its own product field and never from the Shopify tax line.",
+        "A rate limit from Shopify is retried, never dropped."
+      ],
+      "open": ["Marketplace tax on Shop Pay looks like a setting; Ian is checking it and mirroring Health Ranger Store (non-food only)."],
+      "transcript": [
+        "Ramon Panerio at 59:34 - Shopify's tax is a single line on a mixed order and does not say which item it taxed.",
+        "Amy Dee at 01:06:34 - mouthwash is taxable in Shopify because it is not swallowed, though it is treated as food in Odoo.",
+        "Ramon Panerio at 51:59 - loyalty points return automatically to the loyalty app."
+      ]
+    },
+    {
+      "id": "shipworks",
+      "group": "Integration",
+      "title": "ShipWorks and PIM",
+      "summary": "The feed runs once a day at 07:00, so the app watches it rather than writing into it.",
+      "mock": "frame-shipworks.png",
+      "built_by": "external",
+      "writes_to": [],
+      "reads_from": ["feed status", "tracking numbers"],
+      "criteria": [
+        "The app records the time the feed last ran successfully.",
+        "A reship released after 07:00 is shown as waiting for the next feed, not as lost.",
+        "A released reship with no tracking number after 24 hours raises one alert."
+      ],
+      "open": ["Amy believes the details carry over from Odoo; no write API has been confirmed."],
+      "transcript": [
+        "Amy Dee at 01:49:40 - the details are carried over to ShipWorks, including weight and dimension.",
+        "Laurisse Alaine Garcia at 03:30:06 - the replacement order has to be in Odoo because it connects to ShipWorks."
+      ]
+    },
+    {
+      "id": "mattermost",
+      "group": "Integration",
+      "title": "Mattermost and SMTP",
+      "summary": "Five messages cover everything the meeting asked for.",
+      "mock": "frame-mattermost.png",
+      "built_by": "app",
+      "writes_to": ["Mattermost channels", "customer email"],
+      "reads_from": ["case state"],
+      "criteria": [
+        "The 09:00 reminder lists active cases only.",
+        "A quality reship sends exactly one inspect request.",
+        "A lot with three similar complaints in three months sends one GMP alert.",
+        "Any case waiting 24 hours sends one reminder to the case owner.",
+        "Removing a message from the list stops it being sent."
+      ],
+      "open": ["Confirm the warehouse channel members and whether GMP wants its own channel."],
+      "transcript": [
+        "Laurisse Alaine Garcia at 01:29:24 - a daily Mattermost message listing what is waiting for receipt validation.",
+        "Perne Bolneo at 02:55:05 - we can have a separate Mattermost channel dedicated to lot investigations."
+      ]
+    },
+    {
+      "id": "qbo",
+      "group": "Integration",
+      "title": "QBO statements",
+      "summary": "Sara does not reconcile the bank line today, so this stays manual and outside the app.",
+      "mock": "frame-qbo.png",
+      "built_by": "external",
+      "writes_to": [],
+      "reads_from": ["bank statement"],
+      "criteria": [
+        "The app produces a monthly view of refunds filed and amounts received.",
+        "No app feature depends on the bank statement matching the refund."
+      ],
+      "open": [],
+      "transcript": [
+        "Sara Chang at 02:43:12 - we are not checking in detail what we receive in QuickBooks; we categorise it."
+      ]
+    }
+  ],
+  "conclusion": "The app should own the RMA from creation to close. It writes to Odoo only at four points: the RMA shell, the reship sale order, the accounting refund and the final claim state.",
+  "build_order": [
+    "Create, triage and resolve: removes the GMP wait before a refund decision.",
+    "QC receipt and the refund engine: removes the manual Excel and the store-credit guesswork.",
+    "The four Odoo handoffs: until they exist the CSR keeps using Odoo alongside the app.",
+    "Reship, claims and the tracking poll."
+  ]
+}

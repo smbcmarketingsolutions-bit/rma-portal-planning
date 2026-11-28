@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1066 412" width="100%" role="img" aria-label="RMA flow: app-owned steps and the four Odoo handoffs">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker></defs>
+<rect width="1066" height="412" fill="#ffffff"/>
+<rect x="8" y="14" width="1050" height="88" rx="10" fill="#f1f5f9" stroke="#e2e8f0"/>
+<text x="20" y="66.0" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10" font-weight="700" fill="#475569" letter-spacing="0.04em">CUSTOMER / PORTAL</text>
+<rect x="8" y="110" width="1050" height="88" rx="10" fill="#ecfdf5" stroke="#e2e8f0"/>
+<text x="20" y="162.0" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10" font-weight="700" fill="#475569" letter-spacing="0.04em">CUSTOM RMA APP (OWNS THE PROCE</text>
+<rect x="8" y="206" width="1050" height="88" rx="10" fill="#eef2ff" stroke="#e2e8f0"/>
+<text x="20" y="258.0" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10" font-weight="700" fill="#475569" letter-spacing="0.04em">ODOO HANDOFFS</text>
+<rect x="8" y="302" width="1050" height="88" rx="10" fill="#fff7ed" stroke="#e2e8f0"/>
+<text x="20" y="354.0" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10" font-weight="700" fill="#475569" letter-spacing="0.04em">EXTERNAL SYSTEMS</text>
+<path d="M281.0,62.0 C305.0,110.0 285.0,110.0 311.0,158.0" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+<path d="M431.0,158.0 L461.0,158.0" fill="none" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M431.0,158.0 C455.0,206.0 285.0,206.0 311.0,254.0" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+<path d="M581.0,158.0 L611.0,158.0" fill="none" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M581.0,158.0 C605.0,206.0 435.0,206.0 461.0,254.0" fill="none" stroke="#64748b" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M731.0,158.0 C755.0,206.0 735.0,206.0 761.0,254.0" fill="none" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M881.0,254.0 C905.0,302.0 585.0,302.0 611.0,350.0" fill="none" stroke="#64748b" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M731.0,158.0 L761.0,158.0" fill="none" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M881.0,158.0 C905.0,254.0 735.0,254.0 761.0,350.0" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+<path d="M881.0,158.0 L911.0,158.0" fill="none" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M1031.0,158.0 C1055.0,206.0 885.0,206.0 911.0,254.0" fill="none" stroke="#64748b" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M1031.0,158.0 C1055.0,254.0 885.0,254.0 911.0,350.0" fill="none" stroke="#64748b" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="165.0" y="39.0" width="116" height="46" rx="7" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="223.0" y="58.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">Customer / Portal</text>
+<text x="223.0" y="72.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#64748b">reports issue</text>
+<rect x="315.0" y="135.0" width="116" height="46" rx="7" fill="#ffffff" stroke="#0e7490" stroke-width="1.4"/>
+<text x="373.0" y="154.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">Create RMA</text>
+<text x="373.0" y="168.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#64748b">code + reason</text>
+<rect x="465.0" y="135.0" width="116" height="46" rx="7" fill="#ffffff" stroke="#b91c1c" stroke-width="1.4"/>
+<text x="523.0" y="154.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">Triage Gates</text>
+<text x="523.0" y="168.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#64748b">SLA · customs · $50</text>
+<rect x="615.0" y="135.0" width="116" height="46" rx="7" fill="#ffffff" stroke="#b91c1c" stroke-width="1.4"/>
+<text x="673.0" y="154.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">Resolve + Approve</text>
+<text x="673.0" y="168.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#64748b">refund · reship · mix</text>
+<rect x="765.0" y="135.0" width="116" height="46" rx="7" fill="#ffffff" stroke="#0e7490" stroke-width="1.4"/>
+<text x="823.0" y="154.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">QC Receipt</text>
+<text x="823.0" y="168.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#64748b">checklist + photos</text>
+<rect x="915.0" y="135.0" width="116" height="46" rx="7" fill="#ffffff" stroke="#0f766e" stroke-width="1.4"/>
+<text x="973.0" y="154.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">Refund Engine</text>
+<text x="973.0" y="168.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#64748b">calc + tax · close RMA</text>
+<rect x="315.0" y="231.0" width="116" height="46" rx="7" fill="#ffffff" stroke="#5b21b6" stroke-width="1.4"/>
+<text x="373.0" y="250.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">crm.claim.ept</text>
+<text x="373.0" y="264.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#64748b">shell + reason</text>
+<rect x="465.0" y="231.0" width="116" height="46" rx="7" fill="#ffffff" stroke="#5b21b6" stroke-width="1.4"/>
+<text x="523.0" y="250.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">Tracking + ETA</text>
+<text x="523.0" y="264.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#64748b">lost / delivered check</text>
+<rect x="765.0" y="231.0" width="116" height="46" rx="7" fill="#ffffff" stroke="#b91c1c" stroke-width="1.4"/>
+<text x="823.0" y="250.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">Reship Sale Order</text>
+<text x="823.0" y="264.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#64748b">R-number + inspection</text>
+<rect x="915.0" y="231.0" width="116" height="46" rx="7" fill="#ffffff" stroke="#5b21b6" stroke-width="1.4"/>
+<text x="973.0" y="250.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">Claim + Close</text>
+<text x="973.0" y="264.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#64748b">final state</text>
+<rect x="315.0" y="327.0" width="116" height="46" rx="7" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="373.0" y="346.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">Shopify</text>
+<text x="373.0" y="360.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#64748b">ADC1 · gift cards</text>
+<rect x="615.0" y="327.0" width="116" height="46" rx="7" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="673.0" y="346.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">ShipWorks + PIM</text>
+<text x="673.0" y="360.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#64748b">holds · 7 AM feed</text>
+<rect x="765.0" y="327.0" width="116" height="46" rx="7" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="823.0" y="346.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">Mattermost + SMTP</text>
+<text x="823.0" y="360.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#64748b">QC · warehouse · GMP</text>
+<rect x="915.0" y="327.0" width="116" height="46" rx="7" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="973.0" y="346.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">QBO Statements</text>
+<text x="973.0" y="360.0" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#64748b">refund posted</text>
+</svg>

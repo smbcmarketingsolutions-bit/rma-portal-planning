@@ -1,0 +1,268 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "RMA App - App-Owned Flow with Odoo Handoffs",
+    "subtitle": "Odoo stays the source of truth; the app owns every step until an Odoo-only action is needed",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": ".archify/explainer-rma-app-spec-20261127/rma-flow.html"
+  },
+  "lanes": [
+    {
+      "id": "customer",
+      "label": "Customer / Portal"
+    },
+    {
+      "id": "app",
+      "label": "Custom RMA App (owns the process)"
+    },
+    {
+      "id": "odoo",
+      "label": "Odoo Handoffs"
+    },
+    {
+      "id": "ext",
+      "label": "External Systems"
+    }
+  ],
+  "mainPath": [
+    "portal",
+    "create",
+    "triage",
+    "resolve",
+    "warehouse",
+    "refund"
+  ],
+  "nodes": [
+    {
+      "id": "portal",
+      "lane": "customer",
+      "col": 0,
+      "type": "external",
+      "label": "Customer / Portal",
+      "sublabel": "reports issue",
+      "tag": "tracking required"
+    },
+    {
+      "id": "create",
+      "lane": "app",
+      "col": 1,
+      "type": "frontend",
+      "label": "Create RMA",
+      "sublabel": "code + reason",
+      "tag": "mirror"
+    },
+    {
+      "id": "triage",
+      "lane": "app",
+      "col": 2,
+      "type": "security",
+      "label": "Triage Gates",
+      "sublabel": "SLA · customs · $50",
+      "tag": "CSR bible"
+    },
+    {
+      "id": "resolve",
+      "lane": "app",
+      "col": 3,
+      "type": "security",
+      "label": "Resolve + Approve",
+      "sublabel": "refund · reship · mix",
+      "tag": "override = refund"
+    },
+    {
+      "id": "warehouse",
+      "lane": "app",
+      "col": 4,
+      "type": "frontend",
+      "label": "QC Receipt",
+      "sublabel": "checklist + photos",
+      "tag": "daily reminder"
+    },
+    {
+      "id": "refund",
+      "lane": "app",
+      "col": 5,
+      "type": "backend",
+      "label": "Refund Engine",
+      "sublabel": "calc + tax · close RMA",
+      "tag": "no Excel"
+    },
+    {
+      "id": "sr",
+      "lane": "odoo",
+      "col": 1,
+      "type": "database",
+      "label": "crm.claim.ept",
+      "sublabel": "shell + reason",
+      "tag": "API key"
+    },
+    {
+      "id": "track",
+      "lane": "odoo",
+      "col": 2,
+      "type": "database",
+      "label": "Tracking + ETA",
+      "sublabel": "lost / delivered check",
+      "tag": "daily poll"
+    },
+    {
+      "id": "soil",
+      "lane": "odoo",
+      "col": 4,
+      "type": "security",
+      "label": "Reship Sale Order",
+      "sublabel": "R-number + inspection",
+      "tag": "create only"
+    },
+    {
+      "id": "claims",
+      "lane": "odoo",
+      "col": 5,
+      "type": "database",
+      "label": "Claim + Close",
+      "sublabel": "final state",
+      "tag": "API key"
+    },
+    {
+      "id": "sw",
+      "lane": "ext",
+      "col": 1,
+      "type": "cloud",
+      "label": "Shopify",
+      "sublabel": "ADC1 · gift cards",
+      "tag": "live stock"
+    },
+    {
+      "id": "ship",
+      "lane": "ext",
+      "col": 3,
+      "type": "cloud",
+      "label": "ShipWorks + PIM",
+      "sublabel": "holds · 7 AM feed",
+      "tag": "hourly poll"
+    },
+    {
+      "id": "matter",
+      "lane": "ext",
+      "col": 4,
+      "type": "messagebus",
+      "label": "Mattermost + SMTP",
+      "sublabel": "QC · warehouse · GMP",
+      "tag": "trigger"
+    },
+    {
+      "id": "qbo",
+      "lane": "ext",
+      "col": 5,
+      "type": "cloud",
+      "label": "QBO Statements",
+      "sublabel": "refund posted",
+      "tag": "manual"
+    }
+  ],
+  "edges": [
+    {
+      "id": "portal-create",
+      "from": "portal",
+      "to": "create",
+      "label": "submit",
+      "variant": "dashed"
+    },
+    {
+      "id": "create-triage",
+      "from": "create",
+      "to": "triage",
+      "variant": "emphasis"
+    },
+    {
+      "id": "create-sr",
+      "from": "create",
+      "to": "sr",
+      "label": "mirror",
+      "variant": "dashed"
+    },
+    {
+      "id": "triage-resolve",
+      "from": "triage",
+      "to": "resolve",
+      "variant": "emphasis"
+    },
+    {
+      "id": "triage-track",
+      "from": "triage",
+      "to": "track",
+      "label": "lost check",
+      "variant": "security"
+    },
+    {
+      "id": "resolve-soil",
+      "from": "resolve",
+      "to": "soil",
+      "label": "create",
+      "variant": "emphasis"
+    },
+    {
+      "id": "soil-ship",
+      "from": "soil",
+      "to": "ship",
+      "label": "new SO",
+      "variant": "default"
+    },
+    {
+      "id": "resolve-warehouse",
+      "from": "resolve",
+      "to": "warehouse",
+      "label": "return required",
+      "variant": "emphasis"
+    },
+    {
+      "id": "warehouse-matter",
+      "from": "warehouse",
+      "to": "matter",
+      "label": "daily reminder",
+      "variant": "dashed"
+    },
+    {
+      "id": "warehouse-refund",
+      "from": "warehouse",
+      "to": "refund",
+      "label": "confirmed",
+      "variant": "emphasis"
+    },
+    {
+      "id": "refund-claims",
+      "from": "refund",
+      "to": "claims",
+      "label": "claim result",
+      "variant": "security"
+    },
+    {
+      "id": "refund-qbo",
+      "from": "refund",
+      "to": "qbo",
+      "label": "refund paid",
+      "variant": "default"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "App owns · Odoo writes",
+      "items": [
+        "App: create, triage, resolve, QC receipt, refund calculation, claims tracking, all approvals",
+        "Odoo: RMA shell + reason, one reship sale order, the accounting refund post, final claim state"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Unresolved at design time",
+      "items": [
+        "Tax: our app owns which products are taxable, not Shopify's applied rate",
+        "Stock is only realtime in Shopify (ADC1); Odoo holds a nightly snapshot",
+        "ShipWorks and PIM have no API; the 7 AM feed still needs a poll"
+      ]
+    }
+  ]
+}

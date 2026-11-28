@@ -1,0 +1,7 @@
+{
+  "$schema": "https://railpack.com/railpack.schema.json",
+  "provider": "python",
+  "deploy": {
+    "startCommand": "python3 -m uvicorn main:app --host 0.0.0.0 --port $PORT"
+  }
+}
