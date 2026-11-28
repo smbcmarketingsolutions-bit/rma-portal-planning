@@ -28,7 +28,8 @@ the assistant. `.env.example` lists them with blank values.
 | Variable | Purpose |
 | --- | --- |
 | `DEEPSEEK_API_KEY` | Assistant. Without it the portal still works and the chat says so. |
-| `DEEPSEEK_MODEL` | Defaults to `deepseek-flash`. |
+| `DEEPSEEK_BASE_URL` | The AI host. Defaults to `https://api.deepseek.com`. For the self-hosted proxy use `https://llm.brighto.io`; the app adds `/api/chat/completions` after probing for it. |
+| `DEEPSEEK_MODEL` | Defaults to `deepseek-flash`. For the self-hosted proxy use the model id the proxy lists, for example `deepseek-v4.1-flash-fast`. |
 | `APP_LOGIN_PASSWORD` | The password visitors type. **Leave blank and the portal is open to anyone with the URL.** |
 | `SESSION_SECRET` | 64 letters and digits. Generated on first boot and kept in `data/state.json`. |
 | `RMA_DATA_DIR` | Optional. Falls back to `RAILWAY_VOLUME_MOUNT_PATH`, then `./data`. |

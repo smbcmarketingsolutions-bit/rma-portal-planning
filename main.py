@@ -40,7 +40,38 @@ STATE_FILE = DATA_DIR / "state.json"
 COOKIE = "rma_session"
 SESSION_SECONDS = 60 * 60 * 12
 
-DEEPSEEK_URL = "https://api.deepseek.com/chat/completions"
+def provider_route(base_url: str) -> str:
+    """Pick the endpoint for a base URL, and say which one we chose.
+
+    api.deepseek.com serves /chat/completions. A self-hosted Open WebUI serves
+    /api/chat/completions and answers 405 on the plain path, so when the base is
+    not DeepSeek's own host we probe for the /api form rather than guess.
+    """
+    base = base_url.rstrip("/")
+    if base.endswith("/chat/completions"):
+        return base
+    if "deepseek.com" in base:
+        return base + "/chat/completions"
+    prefix = base[:-4].rstrip("/") if base.endswith("/api") else base
+    try:
+        with httpx.Client(timeout=6) as client:
+            probe = client.post(
+                prefix + "/api/chat/completions",
+                headers={"Content-Type": "application/json"},
+                json={"model": MODEL, "messages": [{"role": "user", "content": "ping"}], "stream": False},
+            )
+            # 401/402/422 all mean the route exists; only 404/405 mean it does not
+            if probe.status_code not in (404, 405):
+                return prefix + "/api/chat/completions"
+    except httpx.HTTPError:
+        pass
+    return prefix + "/chat/completions"
+
+
+DEEPSEEK_URL = provider_route(os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com"))
+# Self-hosted endpoints are typically Open WebUI-style (/api/chat/completions)
+# and are all named "DeepSeek" in the UI, so the brand is not used in errors.
+DEEPSEEK_VENDOR = "DeepSeek" if "deepseek.com" in DEEPSEEK_URL else "The AI service"
 MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-flash")
 
 app = FastAPI(title="RMA Portal Planning")
@@ -290,6 +321,7 @@ def ask_deepseek(question: str, step: dict | None, history: list[dict]) -> dict:
                     # thinking is on by default and costs about twice the output
                     # tokens; a short grounded answer does not need it
                     "thinking": {"type": "disabled"},
+                    "stream": False,
                 },
             )
             resp.raise_for_status()
@@ -298,14 +330,20 @@ def ask_deepseek(question: str, step: dict | None, history: list[dict]) -> dict:
     except httpx.HTTPStatusError as exc:
         code = exc.response.status_code
         if code in (401, 403):
-            return {"ok": False, "error": "DeepSeek rejected the API key.", "hint": "Check DEEPSEEK_API_KEY in Railway."}
+            return {"ok": False, "error": f"{DEEPSEEK_VENDOR} rejected the API key.", "hint": "Check DEEPSEEK_API_KEY in Railway."}
         if code == 402:
-            return {"ok": False, "error": "DeepSeek account has no balance.", "hint": "Top up the DeepSeek account."}
+            return {"ok": False, "error": f"{DEEPSEEK_VENDOR} reports no balance.", "hint": "Top up the account."}
         if code == 429:
-            return {"ok": False, "error": "DeepSeek is rate limiting.", "hint": "Try again in a minute."}
-        return {"ok": False, "error": f"DeepSeek returned {code}.", "hint": "Try again shortly."}
+            return {"ok": False, "error": f"{DEEPSEEK_VENDOR} is rate limiting.", "hint": "Try again in a minute."}
+        if code in (404, 405):
+            return {
+                "ok": False,
+                "error": f"{DEEPSEEK_VENDOR} returned {code} for this address.",
+                "hint": "Check DEEPSEEK_BASE_URL in Railway: send it to the host only, and the app adds /chat/completions.",
+            }
+        return {"ok": False, "error": f"{DEEPSEEK_VENDOR} returned {code}.", "hint": "Try again shortly."}
     except (httpx.HTTPError, KeyError, ValueError) as exc:
-        return {"ok": False, "error": "Could not reach DeepSeek.", "hint": type(exc).__name__}
+        return {"ok": False, "error": f"Could not reach {DEEPSEEK_VENDOR.lower()}.", "hint": type(exc).__name__}
 
     return {"ok": True, "answer": answer, "excerpts": excerpts}
 
