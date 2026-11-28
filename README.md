@@ -7,8 +7,10 @@ A read-only review portal for the custom RMA app described in the 26 November 20
   its mockup, and the meeting quotes it came from.
 - The flow chart: a static thumbnail for scanning, and the interactive chart in a
   separate tab.
-- **Ask DeepSeek**: answers questions about any step or decision, grounded in the
-  meeting transcript, quoting people by name and time.
+- **Ask DeepSeek**: a chat bubble in the bottom-right corner of every page —
+  the portal, the full page and the interactive chart. Click it to open, `×` or
+  Esc to hide; the choice is remembered. Answers questions about any step or
+  decision, grounded in the meeting transcript, quoting people by name and time.
 
 It never writes to Odoo, Shopify or Basecamp. Nothing here is the RMA app itself;
 this is the plan for building it.
@@ -44,6 +46,11 @@ Secrets are only ever read from the environment. Never commit a real key.
 | `/` | The portal |
 | `/static/spec.html` | The full box-by-box page (same content, longer form) |
 | `/static/rma-flow.html` | The interactive flow chart |
+
+Both static pages are served through `with_assistant()`, which appends the same
+floating chat snippet the portal uses, so the assistant appears on every page
+without regenerating those large files. The portal's copy lives in `render_page`
+and the static pages' copy in `WIDGET_CSS` / `WIDGET_JS`; change both together.
 | `/api/ask` | `POST {question, step, session}` → answer plus the excerpts used |
 | `/healthz` | Step count, transcript chunk count, whether the assistant is on |
 

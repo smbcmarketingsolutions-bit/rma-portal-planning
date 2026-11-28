@@ -451,12 +451,41 @@ async def api_ask(request: Request):
     return result
 
 
+def assistant_widget_snippet() -> str:
+    """The floating assistant, for pages that are served as static HTML.
+
+    The full page and the interactive chart are 800 KB and 3 MB of
+    self-contained HTML, so rather than regenerating them this snippet is
+    appended to each response. It reuses the same /api/ask endpoint.
+    """
+    boot = json.dumps({"assistantOn": bool(API_KEY)}).replace("</", "<\\/")
+    return f"""<style>{WIDGET_CSS}</style>
+<aside class="rma-ai" id="rma-ai" aria-label="Ask DeepSeek">
+  <div class="rma-ai-head"><b>Ask DeepSeek</b><button id="rma-ai-x" title="Hide (Esc)" aria-label="Hide assistant">&times;</button></div>
+  <div class="rma-ai-log" id="rma-ai-log"><div class="rma-ai-msg bot">Ask about any step, a decision, or a person's view. Answers come from the meeting transcript, with names and times.</div></div>
+  <form id="rma-ai-form"><textarea id="rma-ai-q" rows="2" placeholder="What did Ramon say about the $50 threshold?"></textarea><button type="submit" id="rma-ai-send">Ask</button></form>
+</aside>
+<button class="rma-ai-bubble" id="rma-ai-bubble" title="Ask DeepSeek" aria-label="Open assistant" aria-expanded="false">&#128172;</button>
+<script id="rma-ai-boot" type="application/json">{boot}</script>
+<script>{WIDGET_JS}</script>
+"""
+
+
+def with_assistant(html: str) -> HTMLResponse:
+    snippet = assistant_widget_snippet()
+    if "</body>" in html:
+        html = html.replace("</body>", snippet + "</body>", 1)
+    else:
+        html += snippet
+    return HTMLResponse(html)
+
+
 @app.get("/static/spec.html")
 def spec_page(request: Request):
     redirect = gated(request)
     if redirect:
         return redirect
-    return FileResponse(STATIC / "spec.html", media_type="text/html")
+    return with_assistant((STATIC / "spec.html").read_text(encoding="utf-8"))
 
 
 @app.get("/static/rma-flow.html")
@@ -464,7 +493,7 @@ def flow_page(request: Request):
     redirect = gated(request)
     if redirect:
         return redirect
-    return FileResponse(STATIC / "rma-flow.html", media_type="text/html")
+    return with_assistant((STATIC / "rma-flow.html").read_text(encoding="utf-8"))
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
@@ -517,7 +546,7 @@ def render_page() -> str:
 <body>
 <header class="top">
   <div class="brand"><span class="logo">R</span><div><b>RMA Portal Planning</b><span>26 Nov 2026 meeting &middot; {len(steps)} steps</span></div></div>
-  <nav><a href="#flow">Flow</a><a href="#steps">Steps</a><a href="/static/spec.html" target="_blank" rel="noopener">Full page</a><a href="#ask" class="asklink">Ask AI</a></nav>
+  <nav><a href="#flow">Flow</a><a href="#steps">Steps</a><a href="/static/spec.html" target="_blank" rel="noopener">Full page</a></nav>
 </header>
 <main>
   <section class="hero">
@@ -544,14 +573,15 @@ def render_page() -> str:
   </section>
 </main>
 
-<aside class="assistant" id="assistant">
-  <div class="ahead"><b>Ask DeepSeek</b><span id="actx">whole meeting</span><button id="amin" title="Collapse">&minus;</button></div>
+<aside class="assistant" id="assistant" aria-label="Ask DeepSeek">
+  <div class="ahead"><b>Ask DeepSeek</b><span id="actx">whole meeting</span><button id="amin" title="Hide (Esc)" aria-label="Hide assistant">&times;</button></div>
   <div class="alog" id="alog">
     <div class="msg bot">Ask about any step, a decision, or a person's view. Answers come from the meeting transcript, with names and times.</div>
   </div>
   <form id="aform"><textarea id="aq" rows="2" placeholder="What did Ramon say about the $50 threshold?"></textarea>
   <button type="submit" id="asend">Ask</button></form>
 </aside>
+<button class="bubble" id="abubble" title="Ask DeepSeek" aria-label="Open assistant" aria-expanded="false">&#128172;</button>
 
 <dialog id="dlg"><div class="dhead"><h3 id="dtitle"></h3><button id="dclose" title="Close">&times;</button></div>
 <div class="dbody" id="dbody"></div></dialog>
@@ -566,7 +596,7 @@ CSS = """
 --good:#047857;--good-soft:#d1fae5;--warn:#b45309;--warn-soft:#fef3c7;--bad:#b91c1c;--bad-soft:#fee2e2}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;padding-right:400px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 header.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:18px;padding:10px 26px;background:#fff;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px}
 .brand .logo{width:30px;height:30px;border-radius:8px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800}
@@ -574,7 +604,6 @@ header.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:
 header.top nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 header.top nav a{font-size:13px;color:#334155;text-decoration:none;padding:6px 11px;border-radius:8px}
 header.top nav a:hover{background:#f1f5f9}
-header.top nav a.asklink{background:var(--brand);color:#fff}
 main{max-width:960px;margin:0 auto;padding:26px 26px 80px}
 .hero h1{font-size:26px;letter-spacing:-.02em;margin:6px 0 8px}
 .lede{font-size:16px;color:#334155;margin:0 0 16px}
@@ -594,7 +623,8 @@ main{max-width:960px;margin:0 auto;padding:26px 26px 80px}
 .filters button{font:inherit;font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#475569;cursor:pointer}
 .filters button.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:1100px){body{padding-right:0}.cards{grid-template-columns:1fr}}
+@media (max-width:900px){.cards{grid-template-columns:1fr}}
+@media (max-width:520px){.assistant{right:8px;left:8px;bottom:84px;width:auto;height:calc(100vh - 180px)}.bubble{right:14px;bottom:14px}}
 .card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff;cursor:pointer;transition:border-color .15s,box-shadow .15s}
 .card:hover{border-color:#94a3b8;box-shadow:0 4px 14px rgba(15,23,42,.06)}
 .card .tag{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
@@ -622,11 +652,14 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 .dactions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .dactions button{font:inherit;font-size:13px;font-weight:600;padding:8px 13px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
 .dactions button.pri{background:var(--brand);border-color:var(--brand);color:#fff}
-.assistant{position:fixed;right:0;top:0;bottom:0;width:400px;background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;z-index:40}
-.assistant.hide{transform:translateY(calc(100% - 52px))}
-.ahead{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.assistant{position:fixed;right:20px;bottom:92px;width:380px;height:min(560px,calc(100vh - 130px));background:#fff;border:1px solid #cbd5e1;border-radius:14px;display:flex;flex-direction:column;z-index:45;box-shadow:0 24px 60px rgba(15,23,42,.22);overflow:hidden}
+.assistant.hide{display:none}
+.ahead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:#fff}
 .ahead b{font-size:14px}.ahead span{font-size:12px;color:var(--muted);margin-left:auto;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ahead button{border:0;background:#f1f5f9;width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:16px}
+.ahead button{border:0;background:#f1f5f9;width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:16px;line-height:1}
+.bubble{position:fixed;right:20px;bottom:20px;z-index:45;width:56px;height:56px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:24px;line-height:1;cursor:pointer;box-shadow:0 12px 28px rgba(15,118,110,.4);display:grid;place-items:center;transition:transform .12s,background .12s}
+.bubble:hover{transform:translateY(-2px);background:#0d665f}
+.bubble[aria-expanded="true"]{background:#134e4a}
 .alog{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .msg{font-size:13.5px;line-height:1.55;padding:10px 12px;border-radius:10px;max-width:100%;white-space:pre-wrap}
 .msg.bot{background:#f8fafc;border:1px solid var(--line)}
@@ -702,7 +735,7 @@ function openStep(id){
     ${quotes}
     <div class="dactions">
       <button class="pri" id="askabout">Ask AI about this step</button>
-      <a href="/static/spec.html" target="_blank" rel="noopener"><button>Open full page</button></a>
+      <a href="/static/spec.html?step=${encodeURIComponent(s.id)}" target="_blank" rel="noopener"><button>Open full page</button></a>
     </div>`;
   document.querySelectorAll('#dbody input[type=checkbox]').forEach(cb=>{
     cb.addEventListener('change',()=>{
@@ -710,12 +743,29 @@ function openStep(id){
       saveDone(); cb.closest('li').classList.toggle('done',cb.checked); renderCards();
     });
   });
-  document.getElementById('askabout').addEventListener('click',()=>{ dlg.close(); setContext(s); document.getElementById('assistant').classList.remove('hide'); document.getElementById('aq').focus(); });
+  document.getElementById('askabout').addEventListener('click',()=>{ dlg.close(); setContext(s); showPanel(true, true); });
   dlg.showModal();
 }
 
 document.getElementById('dclose').addEventListener('click',()=>document.getElementById('dlg').close());
-document.getElementById('amin').addEventListener('click',()=>document.getElementById('assistant').classList.toggle('hide'));
+
+// The assistant lives in the bottom-right corner. Hidden by default on small
+// screens so it never covers the page on a phone, open on wide ones. The choice
+// is remembered per browser.
+const panel = document.getElementById('assistant');
+const bubble = document.getElementById('abubble');
+function showPanel(open, focus){
+  panel.classList.toggle('hide', !open);
+  bubble.setAttribute('aria-expanded', open ? 'true' : 'false');
+  bubble.title = open ? 'Hide assistant' : 'Ask DeepSeek';
+  localStorage.setItem('rma-ai-open', open ? '1' : '0');
+  if(open && focus) document.getElementById('aq').focus();
+}
+const savedOpen = localStorage.getItem('rma-ai-open');
+showPanel(savedOpen === null ? window.innerWidth > 900 : savedOpen === '1', false);
+bubble.addEventListener('click', ()=>showPanel(panel.classList.contains('hide'), true));
+document.getElementById('amin').addEventListener('click', ()=>showPanel(false, false));
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !panel.classList.contains('hide') && !document.getElementById('dlg').open){ showPanel(false,false); } });
 
 let contextStep = null;
 function setContext(s){
@@ -769,13 +819,121 @@ renderFilters();
 renderCards();
 if(!boot.assistantOn){
   const log = document.getElementById('alog');
-  log.innerHTML = '<div class="banner">The assistant has no API key yet. Add DEEPSEEK_API_KEY in Railway and redeploy.</div>' + log.innerHTML;
+  log.innerHTML = '<div class="banner">The assistant has no API key yet. Add BRIGHTO_API_KEY in Railway and redeploy.</div>' + log.innerHTML;
 }
 """
 
 
+WIDGET_CSS = """
+.rma-ai{position:fixed;right:20px;bottom:92px;width:380px;height:min(560px,calc(100vh - 130px));background:#fff;color:#0f172a;
+border:1px solid #cbd5e1;border-radius:14px;display:flex;flex-direction:column;z-index:2147483000;overflow:hidden;
+box-shadow:0 24px 60px rgba(15,23,42,.22);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left}
+.rma-ai.hide{display:none}
+.rma-ai-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #e2e8f0;font-size:14px;font-weight:700}
+.rma-ai-head button{margin-left:auto;border:0;background:#f1f5f9;color:#0f172a;width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:16px;line-height:1}
+.rma-ai-log{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.rma-ai-msg{font-size:13.5px;line-height:1.55;padding:10px 12px;border-radius:10px;max-width:100%;white-space:pre-wrap}
+.rma-ai-msg.bot{background:#f8fafc;border:1px solid #e2e8f0}
+.rma-ai-msg.me{background:#0f766e;color:#fff;align-self:flex-end;max-width:85%}
+.rma-ai-msg.err{background:#fee2e2;border:1px solid #fecaca;color:#991b1b}
+.rma-ai-msg .src{margin-top:8px;font-size:11.5px;color:#64748b;border-top:1px dashed #e2e8f0;padding-top:6px}
+#rma-ai-form{border-top:1px solid #e2e8f0;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+#rma-ai-q{width:100%;font:inherit;font-size:13.5px;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;resize:none}
+#rma-ai-send{font:inherit;font-weight:600;font-size:13.5px;padding:9px 16px;border-radius:9px;border:0;background:#0f766e;color:#fff;cursor:pointer}
+#rma-ai-send:disabled{opacity:.55}
+.rma-ai-bubble{position:fixed;right:20px;bottom:20px;z-index:2147483000;width:56px;height:56px;border-radius:50%;border:0;background:#0f766e;color:#fff;
+font-size:24px;line-height:1;cursor:pointer;box-shadow:0 12px 28px rgba(15,118,110,.4);display:grid;place-items:center;transition:transform .12s,background .12s}
+.rma-ai-bubble:hover{transform:translateY(-2px);background:#0d665f}
+.rma-ai-bubble[aria-expanded="true"]{background:#134e4a}
+@media (max-width:520px){.rma-ai{right:8px;left:8px;bottom:84px;width:auto;height:calc(100vh - 180px)}.rma-ai-bubble{right:14px;bottom:14px}}
+"""
+
+WIDGET_JS = """
+(function(){
+  var boot = JSON.parse(document.getElementById('rma-ai-boot').textContent);
+  var panel = document.getElementById('rma-ai');
+  var bubble = document.getElementById('rma-ai-bubble');
+  var log = document.getElementById('rma-ai-log');
+  var input = document.getElementById('rma-ai-q');
+  var btn = document.getElementById('rma-ai-send');
+  var sid = (function(){
+    try{
+      var s = localStorage.getItem('rma-ai-sid');
+      if(!s){ s = Math.random().toString(36).slice(2); localStorage.setItem('rma-ai-sid', s); }
+      return s;
+    }catch(e){ return Math.random().toString(36).slice(2); }
+  })();
+
+  function show(open, focus){
+    panel.classList.toggle('hide', !open);
+    bubble.setAttribute('aria-expanded', open ? 'true' : 'false');
+    bubble.title = open ? 'Hide assistant' : 'Ask DeepSeek';
+    try{ localStorage.setItem('rma-ai-open', open ? '1' : '0'); }catch(e){}
+    if(open && focus) input.focus();
+  }
+  var saved = null;
+  try{ saved = localStorage.getItem('rma-ai-open'); }catch(e){}
+  show(saved === null ? window.innerWidth > 900 : saved === '1', false);
+
+  bubble.addEventListener('click', function(){ show(panel.classList.contains('hide'), true); });
+  document.getElementById('rma-ai-x').addEventListener('click', function(){ show(false, false); });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && !panel.classList.contains('hide')) show(false, false);
+  });
+
+  function fmt(t){ var m = Math.floor(t/60), s = t%60; return (m >= 60 ? Math.floor(m/60)+':' : '') + String(m%60).padStart(2,'0') + ':' + String(s).padStart(2,'0'); }
+
+  function add(kind, text, sources){
+    var div = document.createElement('div');
+    div.className = 'rma-ai-msg ' + kind;
+    div.textContent = text;
+    if(sources && sources.length){
+      var s = document.createElement('div');
+      s.className = 'src';
+      s.textContent = 'Sources: ' + sources.map(function(x){ return x.label + ' ' + fmt(x.start); }).join(' | ');
+      div.appendChild(s);
+    }
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+    return div;
+  }
+
+  // Questions typed into a step card on the main page carry the step id.
+  var step = '';
+  try{ step = new URLSearchParams(location.search).get('step') || ''; }catch(e){}
+
+  document.getElementById('rma-ai-form').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var q = input.value.trim();
+    if(!q) return;
+    input.value = '';
+    add('me', q);
+    btn.disabled = true;
+    var thinking = add('bot', 'Searching the transcript...');
+    try{
+      var r = await fetch('/api/ask', {method:'POST', headers:{'Content-Type':'application/json'},
+        credentials:'same-origin',
+        body: JSON.stringify({question:q, step:step, session:sid})});
+      if(r.status === 401){ thinking.remove(); add('err', 'Your session expired. Reload the page and sign in again.'); return; }
+      var data = await r.json();
+      thinking.remove();
+      if(data.ok){ add('bot', data.answer, data.excerpts); }
+      else { add('err', data.error + (data.hint ? ('\\n' + data.hint) : '')); }
+    }catch(err){
+      thinking.remove();
+      add('err', 'Could not reach the app. Check the connection and try again.');
+    }finally{ btn.disabled = false; }
+  });
+
+  if(!boot.assistantOn){
+    log.insertAdjacentHTML('afterbegin', '<div class="rma-ai-msg err">The assistant has no API key yet. Add BRIGHTO_API_KEY in Railway and redeploy.</div>');
+  }
+})();
+"""
+
+
 if __name__ == "__main__":
-    print(f"steps={len(STEPS.get('steps', []))} chunks={len(CORPUS)} assistant={'on' if os.environ.get('DEEPSEEK_API_KEY') else 'off'}")
+    print(f"steps={len(STEPS.get('steps', []))} chunks={len(CORPUS)} assistant={'on' if API_KEY else 'off'}")
     pw = login_password()
     if not pw:
         print("APP_LOGIN_PASSWORD not set: the portal is open to anyone with the URL.")
