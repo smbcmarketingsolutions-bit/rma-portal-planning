@@ -27,9 +27,10 @@ the assistant. `.env.example` lists them with blank values.
 
 | Variable | Purpose |
 | --- | --- |
-| `DEEPSEEK_API_KEY` | Assistant. Without it the portal still works and the chat says so. |
-| `DEEPSEEK_BASE_URL` | The AI host. Defaults to `https://api.deepseek.com`. For the self-hosted proxy use `https://llm.brighto.io`; the app adds `/api/chat/completions` after probing for it. |
-| `DEEPSEEK_MODEL` | Defaults to `deepseek-flash`. For the self-hosted proxy use the model id the proxy lists, for example `deepseek-v4.1-flash-fast`. |
+| `BRIGHTO_API_KEY` | The assistant, via our self-hosted DeepSeek at `https://llm.brighto.io`. Setting this name is enough: the app then uses that host, its `/api/chat/completions` route and the model `deepseek-v4.1-flash-fast`. |
+| `DEEPSEEK_API_KEY` | Optional override for the key, if you ever bother with a name of your own. |
+| `DEEPSEEK_BASE_URL` | Optional. Defaults to `https://llm.brighto.io` when `BRIGHTO_API_KEY` is set, otherwise the public `https://api.deepseek.com`. |
+| `DEEPSEEK_MODEL` | Optional. Defaults to `deepseek-v4.1-flash-fast` with `BRIGHTO_API_KEY`, otherwise `deepseek-flash`. |
 | `APP_LOGIN_PASSWORD` | The password visitors type. **Leave blank and the portal is open to anyone with the URL.** |
 | `SESSION_SECRET` | 64 letters and digits. Generated on first boot and kept in `data/state.json`. |
 | `RMA_DATA_DIR` | Optional. Falls back to `RAILWAY_VOLUME_MOUNT_PATH`, then `./data`. |
@@ -71,6 +72,12 @@ attached), sends them to DeepSeek with the step's criteria and open questions, a
 returns the answer with the passages it used. The system prompt tells the model to
 answer only from those passages, to quote people with a time, and to say plainly
 when the answer is not there. Rate limit: 60 questions per browser session per hour.
+
+The endpoint is chosen from the environment: `BRIGHTO_API_KEY` sends everything to
+`https://llm.brighto.io/api/chat/completions`; without it the app uses the public
+`https://api.deepseek.com/chat/completions`. Thinking mode is off, which roughly
+halves the output tokens for short grounded answers. `/healthz` reports the
+endpoint and model actually in use.
 
 ## Deploying
 

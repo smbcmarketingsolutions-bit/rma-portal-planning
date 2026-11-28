@@ -40,6 +40,21 @@ STATE_FILE = DATA_DIR / "state.json"
 COOKIE = "rma_session"
 SESSION_SECONDS = 60 * 60 * 12
 
+def _first_env(*names: str) -> str | None:
+    """First non-empty value among the names, so a self-hosted key under its own
+    name (BRIGHTO_API_KEY) works without also setting a DeepSeek-branded one."""
+    for name in names:
+        value = os.environ.get(name)
+        if value:
+            return value
+    return None
+
+
+API_KEY = _first_env("DEEPSEEK_API_KEY", "BRIGHTO_API_KEY")
+API_KEY_NAME = "DEEPSEEK_API_KEY" if os.environ.get("DEEPSEEK_API_KEY") else "BRIGHTO_API_KEY"
+DEFAULT_BASE = "https://llm.brighto.io" if os.environ.get("BRIGHTO_API_KEY") else "https://api.deepseek.com"
+
+
 def provider_route(base_url: str) -> str:
     """Pick the endpoint for a base URL, and say which one we chose.
 
@@ -68,11 +83,13 @@ def provider_route(base_url: str) -> str:
     return prefix + "/chat/completions"
 
 
-DEEPSEEK_URL = provider_route(os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com"))
+DEEPSEEK_URL = provider_route(os.environ.get("DEEPSEEK_BASE_URL") or DEFAULT_BASE)
 # Self-hosted endpoints are typically Open WebUI-style (/api/chat/completions)
 # and are all named "DeepSeek" in the UI, so the brand is not used in errors.
 DEEPSEEK_VENDOR = "DeepSeek" if "deepseek.com" in DEEPSEEK_URL else "The AI service"
-MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-flash")
+MODEL = os.environ.get("DEEPSEEK_MODEL") or (
+    "deepseek-v4.1-flash-fast" if os.environ.get("BRIGHTO_API_KEY") else "deepseek-flash"
+)
 
 app = FastAPI(title="RMA Portal Planning")
 
@@ -275,7 +292,7 @@ Rules:
 
 
 def ask_deepseek(question: str, step: dict | None, history: list[dict]) -> dict:
-    api_key = os.environ.get("DEEPSEEK_API_KEY")
+    api_key = API_KEY
     if not api_key:
         return {"ok": False, "error": "The assistant has no API key yet.", "hint": "Set DEEPSEEK_API_KEY in Railway and redeploy."}
 
@@ -330,7 +347,7 @@ def ask_deepseek(question: str, step: dict | None, history: list[dict]) -> dict:
     except httpx.HTTPStatusError as exc:
         code = exc.response.status_code
         if code in (401, 403):
-            return {"ok": False, "error": f"{DEEPSEEK_VENDOR} rejected the API key.", "hint": "Check DEEPSEEK_API_KEY in Railway."}
+            return {"ok": False, "error": f"{DEEPSEEK_VENDOR} rejected the API key.", "hint": f"Check {API_KEY_NAME} in Railway."}
         if code == 402:
             return {"ok": False, "error": f"{DEEPSEEK_VENDOR} reports no balance.", "hint": "Top up the account."}
         if code == 429:
@@ -353,7 +370,7 @@ def ask_deepseek(question: str, step: dict | None, history: list[dict]) -> dict:
 
 @app.get("/healthz")
 def healthz():
-    return {"ok": True, "steps": len(STEPS.get("steps", [])), "chunks": len(CORPUS), "assistant": bool(os.environ.get("DEEPSEEK_API_KEY"))}
+    return {"ok": True, "steps": len(STEPS.get("steps", [])), "chunks": len(CORPUS), "assistant": bool(API_KEY), "endpoint": DEEPSEEK_URL, "model": MODEL}
 
 
 @app.get("/login", response_class=HTMLResponse)
@@ -478,7 +495,7 @@ font-weight:600;font-size:15px;cursor:pointer}}.err{{color:#b91c1c;font-size:13p
 
 def render_page() -> str:
     steps = STEPS.get("steps", [])
-    assistant_on = bool(os.environ.get("DEEPSEEK_API_KEY"))
+    assistant_on = bool(API_KEY)
     boot = json.dumps({"steps": steps, "assistantOn": assistant_on}).replace("</", "<\\/")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
