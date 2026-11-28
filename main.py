@@ -282,7 +282,15 @@ def ask_deepseek(question: str, step: dict | None, history: list[dict]) -> dict:
             resp = client.post(
                 DEEPSEEK_URL,
                 headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                json={"model": MODEL, "messages": messages, "max_tokens": 700, "temperature": 0.2},
+                json={
+                    "model": MODEL,
+                    "messages": messages,
+                    "max_tokens": 700,
+                    "temperature": 0.2,
+                    # thinking is on by default and costs about twice the output
+                    # tokens; a short grounded answer does not need it
+                    "thinking": {"type": "disabled"},
+                },
             )
             resp.raise_for_status()
             data = resp.json()
