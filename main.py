@@ -50,13 +50,14 @@ def _first_env(*names: str) -> str | None:
     return None
 
 
-API_KEY = _first_env("DEEPSEEK_API_KEY", "BRIGHTO_API_KEY")
-API_KEY_NAME = "DEEPSEEK_API_KEY" if os.environ.get("DEEPSEEK_API_KEY") else "BRIGHTO_API_KEY"
-DEFAULT_BASE = "https://llm.brighto.io" if os.environ.get("BRIGHTO_API_KEY") else "https://api.deepseek.com"
+API_KEY = _first_env("BRIGHTO_API_KEY", "DEEPSEEK_API_KEY")
+API_KEY_NAME = "BRIGHTO_API_KEY" if os.environ.get("BRIGHTO_API_KEY") else "DEEPSEEK_API_KEY"
+DEFAULT_BASE = "https://llm.brighto.io"
+MODEL = os.environ.get("DEEPSEEK_MODEL") or "deepseek-v4.1-flash-fast"
 
 
-def provider_route(base_url: str) -> str:
-    """Pick the endpoint for a base URL, and say which one we chose.
+def provider_route(base_url: str, model: str) -> str:
+    """Pick the endpoint for a base URL.
 
     api.deepseek.com serves /chat/completions. A self-hosted Open WebUI serves
     /api/chat/completions and answers 405 on the plain path, so when the base is
@@ -73,7 +74,7 @@ def provider_route(base_url: str) -> str:
             probe = client.post(
                 prefix + "/api/chat/completions",
                 headers={"Content-Type": "application/json"},
-                json={"model": MODEL, "messages": [{"role": "user", "content": "ping"}], "stream": False},
+                json={"model": model, "messages": [{"role": "user", "content": "ping"}], "stream": False},
             )
             # 401/402/422 all mean the route exists; only 404/405 mean it does not
             if probe.status_code not in (404, 405):
@@ -83,13 +84,24 @@ def provider_route(base_url: str) -> str:
     return prefix + "/chat/completions"
 
 
-DEEPSEEK_URL = provider_route(os.environ.get("DEEPSEEK_BASE_URL") or DEFAULT_BASE)
-# Self-hosted endpoints are typically Open WebUI-style (/api/chat/completions)
-# and are all named "DeepSeek" in the UI, so the brand is not used in errors.
-DEEPSEEK_VENDOR = "DeepSeek" if "deepseek.com" in DEEPSEEK_URL else "The AI service"
-MODEL = os.environ.get("DEEPSEEK_MODEL") or (
-    "deepseek-v4.1-flash-fast" if os.environ.get("BRIGHTO_API_KEY") else "deepseek-flash"
-)
+_ROUTE: dict[str, str] = {}
+
+
+def deepseek_url() -> str:
+    """Resolve the endpoint once, on first use, never at import.
+
+    Resolving at import made a slow or unreachable AI host delay or break
+    startup, and once did break it outright.
+    """
+    if "url" not in _ROUTE:
+        _ROUTE["url"] = provider_route(os.environ.get("DEEPSEEK_BASE_URL") or DEFAULT_BASE, MODEL)
+    return _ROUTE["url"]
+
+
+def deepseek_vendor() -> str:
+    # Self-hosted endpoints are Open WebUI-style and are all named "DeepSeek" in
+    # the UI, so the brand is not used in errors.
+    return "DeepSeek" if "deepseek.com" in deepseek_url() else "The AI service"
 
 app = FastAPI(title="RMA Portal Planning")
 
@@ -328,7 +340,7 @@ def ask_deepseek(question: str, step: dict | None, history: list[dict]) -> dict:
     try:
         with httpx.Client(timeout=60) as client:
             resp = client.post(
-                DEEPSEEK_URL,
+                deepseek_url(),
                 headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
                 json={
                     "model": MODEL,
@@ -347,20 +359,20 @@ def ask_deepseek(question: str, step: dict | None, history: list[dict]) -> dict:
     except httpx.HTTPStatusError as exc:
         code = exc.response.status_code
         if code in (401, 403):
-            return {"ok": False, "error": f"{DEEPSEEK_VENDOR} rejected the API key.", "hint": f"Check {API_KEY_NAME} in Railway."}
+            return {"ok": False, "error": f"{deepseek_vendor()} rejected the API key.", "hint": f"Check {API_KEY_NAME} in Railway."}
         if code == 402:
-            return {"ok": False, "error": f"{DEEPSEEK_VENDOR} reports no balance.", "hint": "Top up the account."}
+            return {"ok": False, "error": f"{deepseek_vendor()} reports no balance.", "hint": "Top up the account."}
         if code == 429:
-            return {"ok": False, "error": f"{DEEPSEEK_VENDOR} is rate limiting.", "hint": "Try again in a minute."}
+            return {"ok": False, "error": f"{deepseek_vendor()} is rate limiting.", "hint": "Try again in a minute."}
         if code in (404, 405):
             return {
                 "ok": False,
-                "error": f"{DEEPSEEK_VENDOR} returned {code} for this address.",
+                "error": f"{deepseek_vendor()} returned {code} for this address.",
                 "hint": "Check DEEPSEEK_BASE_URL in Railway: send it to the host only, and the app adds /chat/completions.",
             }
-        return {"ok": False, "error": f"{DEEPSEEK_VENDOR} returned {code}.", "hint": "Try again shortly."}
+        return {"ok": False, "error": f"{deepseek_vendor()} returned {code}.", "hint": "Try again shortly."}
     except (httpx.HTTPError, KeyError, ValueError) as exc:
-        return {"ok": False, "error": f"Could not reach {DEEPSEEK_VENDOR.lower()}.", "hint": type(exc).__name__}
+        return {"ok": False, "error": f"Could not reach {deepseek_vendor().lower()}.", "hint": type(exc).__name__}
 
     return {"ok": True, "answer": answer, "excerpts": excerpts}
 
@@ -370,7 +382,7 @@ def ask_deepseek(question: str, step: dict | None, history: list[dict]) -> dict:
 
 @app.get("/healthz")
 def healthz():
-    return {"ok": True, "steps": len(STEPS.get("steps", [])), "chunks": len(CORPUS), "assistant": bool(API_KEY), "endpoint": DEEPSEEK_URL, "model": MODEL}
+    return {"ok": True, "steps": len(STEPS.get("steps", [])), "chunks": len(CORPUS), "assistant": bool(API_KEY), "endpoint": deepseek_url(), "model": MODEL}
 
 
 @app.get("/login", response_class=HTMLResponse)
